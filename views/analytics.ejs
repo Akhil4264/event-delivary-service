@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Analytics | Webhook Delivery Service</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #142627;
+        background: #f5f8f6;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      a { color: #075e50; }
+      :focus-visible { outline: 2px solid #007366; outline-offset: 3px; }
+      .container { width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
+      header { background: #fff; border-bottom: 1px solid #dce7e1; }
+      header .container { display: flex; min-height: 72px; align-items: center; }
+      .brand { color: inherit; font-weight: 700; text-decoration: none; }
+      main { padding-block: 40px; }
+      h1 { margin: 0 0 24px; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.05em; }
+
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      label { display: grid; flex: 1 1 160px; gap: 6px; font-size: .9rem; font-weight: 650; }
+      input, button { min-height: 40px; border-radius: 8px; padding: 8px 12px; font: inherit; }
+      input { width: 100%; border: 1px solid #a8bbb3; background: #fff; color: inherit; }
+      .actions { display: flex; align-items: center; gap: 14px; }
+      button { border: 1px solid #075e50; background: #075e50; color: #fff; cursor: pointer; }
+      button:hover { background: #064a40; }
+
+      .table-wrap { overflow: auto; border: 1px solid #dce7e1; border-radius: 12px; background: #fff; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      th, td { padding: 13px 16px; font-size: .9rem; }
+      th { background: #edf4f0; color: #36534c; }
+      td { border-top: 1px solid #dce7e1; overflow-wrap: anywhere; }
+      th, time { white-space: nowrap; }
+      time { font-variant-numeric: tabular-nums; }
+      code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+      .summary { margin: 0 0 10px; color: #435a54; font-size: .9rem; }
+      .notice { margin: 0; padding: 18px; border: 1px solid #dce7e1; border-radius: 12px; background: #fff; }
+
+      .pagination:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+      .pagination a { padding: 7px 12px; background: #fff; border: 1px solid #dce7e1; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="container" aria-label="Main navigation">
+        <a class="brand" href="/">Webhook Delivery</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <h1>Analytics</h1>
+      <form id="event-filters" action="/analytics" method="get" aria-label="Filter events">
+        <label>Transaction ID <input name="transaction_id" value="<%= filters.transaction_id ?? '' %>"></label>
+        <label>Event <input name="event" value="<%= filters.event ?? '' %>"></label>
+        <label>Status <input name="status" value="<%= filters.status ?? '' %>"></label>
+        <div class="actions">
+          <button type="submit">Apply filters</button>
+          <a href="/analytics">Clear filters</a>
+        </div>
+      </form>
+
+      <% if (!result) { %>
+        <p class="notice" role="alert">The event log is unavailable. Try again in a moment.</p>
+      <% } else { %>
+        <% const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }); %>
+        <p class="notice" id="empty-event-log" <%= result.entries.length ? 'hidden' : '' %>>
+          <%= Object.keys(filters).length ? 'No events match these filters.' : 'No events have been recorded yet.' %>
+        </p>
+        <p class="summary" id="event-count" data-total="<%= result.total %>" <%= result.entries.length ? '' : 'hidden' %>>
+          <%= result.total %> <%= result.total === 1 ? 'event' : 'events' %>
+        </p>
+        <div class="table-wrap" id="event-table" role="region" aria-label="Event log" tabindex="0" <%= result.entries.length ? '' : 'hidden' %>>
+          <table aria-describedby="event-count">
+            <thead>
+              <tr>
+                <th scope="col">Transaction ID</th>
+                <th scope="col">Event</th>
+                <th scope="col">Status</th>
+                <th scope="col">Source time (UTC)</th>
+                <th scope="col">Recorded at (UTC)</th>
+              </tr>
+            </thead>
+            <tbody id="event-rows">
+              <% for (const entry of result.entries) { %>
+                <tr data-event-id="<%= entry._id %>" data-recorded-at="<%= entry.created_at.toISOString() %>">
+                  <td><code><%= entry.transaction_id %></code></td>
+                  <td><%= entry.event %></td>
+                  <td><%= entry.status %></td>
+                  <td><time datetime="<%= entry.event_timestamp.toISOString() %>"><%= dateFormat.format(entry.event_timestamp) %></time></td>
+                  <td><time datetime="<%= entry.created_at.toISOString() %>"><%= dateFormat.format(entry.created_at) %></time></td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+        <nav class="pagination" id="event-pages" aria-label="Event pages"
+          data-page="<%= result.page %>" data-page-size="<%= result.pageSize %>" <%= result.pageCount > 1 ? '' : 'hidden' %>>
+          <% if (result.page > 1) { %>
+            <a href="<%= pageUrl(result.page - 1) %>" rel="prev">Previous</a>
+          <% } %>
+          <span>Page <%= result.page %> of <%= result.pageCount %></span>
+          <a href="<%= pageUrl(result.page + 1) %>" rel="next" <%= result.page < result.pageCount ? '' : 'hidden' %>>Next</a>
+        </nav>
+      <% } %>
+    </main>
+    <script>
+      const eventRows = document.getElementById('event-rows');
+      if (eventRows) {
+        const table = document.getElementById('event-table');
+        const emptyNotice = document.getElementById('empty-event-log');
+        const count = document.getElementById('event-count');
+        const pagination = document.getElementById('event-pages');
+        const pageLabel = pagination.querySelector('span');
+        const nextPage = pagination.querySelector('[rel="next"]');
+        const page = Number(pagination.dataset.page);
+        const pageSize = Number(pagination.dataset.pageSize);
+        let total = Number(count.dataset.total);
+        const filters = Array.from(document.querySelectorAll('#event-filters input[name]'))
+          .filter(input => input.defaultValue)
+          .map(input => [input.name, input.defaultValue]);
+        const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' });
+
+        const eventSource = new EventSource('/api/sse');
+        eventSource.addEventListener('message', message => {
+          const entry = JSON.parse(message.data);
+          if (!entry?._id || filters.some(([field, value]) => entry[field] !== value)) return;
+
+          const rows = Array.from(eventRows.rows);
+          if (rows.some(row => row.dataset.eventId === entry._id)) return;
+
+          if (page === 1) {
+            const row = document.createElement('tr');
+            row.dataset.eventId = entry._id;
+            row.dataset.recordedAt = entry.created_at;
+
+            const transactionId = document.createElement('code');
+            transactionId.textContent = entry.transaction_id;
+            row.insertCell().append(transactionId);
+            row.insertCell().textContent = entry.event;
+            row.insertCell().textContent = entry.status;
+            for (const timestamp of [entry.event_timestamp, entry.created_at]) {
+              const time = document.createElement('time');
+              time.dateTime = timestamp;
+              time.textContent = dateFormat.format(new Date(timestamp));
+              row.insertCell().append(time);
+            }
+
+            const nextRow = rows.find(existing =>
+              existing.dataset.recordedAt < entry.created_at ||
+              (existing.dataset.recordedAt === entry.created_at && existing.dataset.eventId < entry._id),
+            );
+            eventRows.insertBefore(row, nextRow ?? null);
+            if (eventRows.rows.length > pageSize) eventRows.lastElementChild.remove();
+
+            emptyNotice.hidden = true;
+            table.hidden = false;
+          }
+
+          total += 1;
+          count.textContent = `${total} ${total === 1 ? 'event' : 'events'}`;
+          count.hidden = false;
+          const pageCount = Math.ceil(total / pageSize);
+          pageLabel.textContent = `Page ${page} of ${pageCount}`;
+          pagination.hidden = pageCount === 1;
+          nextPage.hidden = page >= pageCount;
+        });
+      }
+    </script>
+  </body>
+</html>

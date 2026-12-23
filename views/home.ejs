@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Home | Webhook Delivery Service</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #142627;
+        background: #f5f8f6;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      a { color: inherit; }
+      a:focus-visible { outline: 2px solid #007366; outline-offset: 4px; }
+      code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+      .container { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+      header { background: #fff; border-bottom: 1px solid #dce7e1; }
+      nav { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+      nav a { text-decoration: none; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: #d8f2e6;
+        color: #126452;
+        font-family: ui-monospace, monospace;
+      }
+      .nav-link { color: #42615a; font-size: .9rem; font-weight: 650; }
+      .nav-link:hover { text-decoration: underline; }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: clamp(28px, 6vw, 80px);
+        padding-block: clamp(52px, 9vw, 110px);
+      }
+      h1 { margin: 0; font-size: clamp(2.75rem, 6vw, 5rem); line-height: 1; letter-spacing: -.065em; }
+      p { line-height: 1.6; }
+      .intro { max-width: 34ch; margin: 20px 0 26px; color: #435a54; font-size: 1.1rem; }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 18px;
+        border-radius: 9px;
+        color: #fff;
+        background: #075e50;
+        font-size: .95rem;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .button:hover { background: #064a40; }
+
+      figure {
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 16px;
+        background: #142c2a;
+        color: #e4f4ec;
+        box-shadow: 0 16px 32px #142c2a20;
+      }
+      figcaption { padding: 16px 22px; border-bottom: 1px solid #3a514d; font-size: .85rem; }
+      .request { padding: 22px; font-size: .875rem; }
+      .endpoint { display: flex; align-items: center; gap: 10px; }
+      .method { padding: 3px 7px; border-radius: 5px; background: #c3ead8; color: #16382f; font-weight: 700; }
+      .sample-header { display: block; margin: 12px 0 18px; color: #b5cac3; overflow-wrap: anywhere; }
+      pre { margin: 0; overflow: auto; line-height: 1.7; }
+      .value { color: #9fe3ba; }
+
+      .lifecycle { padding: 28px 0 48px; border-top: 1px solid #dce7e1; }
+      h2 { margin: 0; font-size: 1.4rem; letter-spacing: -.025em; }
+      .lifecycle > p { margin: 7px 0 20px; color: #435a54; }
+      .statuses {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .statuses li { padding: 16px; border: 1px solid #dce7e1; border-radius: 12px; background: #fff; }
+      .statuses code { color: #075e50; font-weight: 700; }
+      .statuses p { margin: 6px 0 0; color: #435a54; font-size: .9rem; }
+
+      @media (max-width: 760px) {
+        .hero { grid-template-columns: 1fr; }
+        .statuses { grid-template-columns: repeat(2, 1fr); }
+      }
+
+      @media (max-width: 375px) {
+        .container { width: calc(100% - 32px); }
+        .request { padding: 16px; }
+        .statuses { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="container" aria-label="Main navigation">
+        <a class="brand" href="/" aria-current="page">
+          <span class="brand-mark" aria-hidden="true">&gt;_</span>
+          Webhook Delivery
+        </a>
+        <a class="nav-link" href="/analytics">Analytics</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title">Payment webhooks</h1>
+          <p class="intro">Receive payment updates from the event source as transactions move through their lifecycle.</p>
+          <a class="button" href="/analytics">View analytics <span aria-hidden="true">&rarr;</span></a>
+        </div>
+
+        <figure>
+          <figcaption>Example webhook request</figcaption>
+          <div class="request">
+            <div class="endpoint"><code class="method">POST</code><code>/events</code></div>
+            <code class="sample-header">X-Webhook-Secret: &lt;shared-secret&gt;</code>
+<pre><code>{
+  "transaction_id": <span class="value">"txn_123"</span>,
+  "event": <span class="value">"payment.updated"</span>,
+  "status": <span class="value">"succeeded"</span>,
+  "amount": <span class="value">2499</span>,
+  "event_timestamp": <span class="value">"2026-12-23T10:00:00.000Z"</span>
+}</code></pre>
+          </div>
+        </figure>
+      </section>
+
+      <section class="lifecycle" aria-labelledby="lifecycle-title">
+        <h2 id="lifecycle-title">Payment lifecycle</h2>
+        <p>Most payments start with <code>initiated</code> and end with one outcome. Events occasionally arrive out of order.</p>
+        <ul class="statuses">
+          <li><code>initiated</code><p>The payment attempt started.</p></li>
+          <li><code>retrying</code><p>Another attempt is underway.</p></li>
+          <li><code>succeeded</code><p>The payment completed.</p></li>
+          <li><code>failed</code><p>The payment attempt ended in failure.</p></li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>
